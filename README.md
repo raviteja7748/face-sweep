@@ -6,11 +6,11 @@ Face Sweep is a personal Android app designed for the Galaxy S25 Ultra. Install 
 
 When a signed APK is available, download **Face-Sweep.apk** from [GitHub Releases](https://github.com/raviteja7748/face-sweep/releases). Open the APK from **My Files → Downloads** and tap **Install**. The public repository currently contains the source. If Android asks, allow installation from My Files. Review Samsung’s [installation steps](https://www.samsung.com/us/support/troubleshoot/TSG10001914/) if Auto Blocker stops the install.
 
-Open the app and grant camera permission before the first scan. You can delete the downloaded APK after installing it. For updates, download the new APK and install it over the existing app to keep your history.
+Open the app and grant camera permission before the first scan. You can delete the downloaded APK after installing it. For a manual update, download the new APK before temporarily pausing Auto Blocker. Tap **Update** over the existing app, then turn Auto Blocker back on. To keep Auto Blocker on during updates, the build must be distributed through an approved store such as Galaxy Store or Google Play.
 
 1. Open **Practice the sweep** to try the guide with the turning 3D head and the dial dots.
-2. Tap **Start scan** and grant camera access. Aim the rear camera at your left cheek and hold until you feel the ready vibration. The app can also establish framing from the front.
-3. Sweep across the front to your right cheek. Slow down briefly at each angle. The phone ticks when you are close to the next angle and gives a double pulse when it accepts a view.
+2. Tap **Start scan** and grant camera access. Hold the phone in front of you and center your face using the mirrored preview.
+3. Keep the phone steady and show your left cheek, face the camera, then show your right cheek. Hold briefly at each angle. The phone ticks when you are close to the next angle and gives a double pulse when it accepts a view.
 4. In **History**, open a scan and drag the image split to compare it with an earlier scan. **Week earlier** compares the last seven calendar days ending on the selected scan date with the seven days before them. The photos show the selected scan and the most recent scan in the earlier week.
 
 ## Capture and retention
@@ -33,7 +33,7 @@ The face alignment model comes from [MediaPipe Face Landmarker](https://develope
 
 ## Framing and appearance comparisons
 
-The live outline is drawn from the detected face landmarks: the real face oval, the midline from forehead to chin, and a depth-shaded mesh. A dial at the top shows how far the head is turned and where the next angle is; a bar at the bottom shows whether the distance fits. The scan and preview use the same camera crop. Stay at a comfortable distance once the app says the distance fits. Use **Settings** to save three repeat sweeps in the same light within 20 minutes.
+The live outline is drawn from the detected face landmarks: the real face oval, the midline from forehead to chin, and a depth-shaded mesh. A dial at the top shows how far the head is turned and where the next angle is; a bar at the bottom shows whether the distance fits. The scan and preview use the same camera crop. Stay at a comfortable distance once the app says the distance fits. Use **Settings** to save three repeat sweeps in the same light within 20 minutes. Front-camera scans and calibration use their own baseline. Older rear-camera photos remain available in History.
 
 New scans use the side views for the cheeks and the front view for the forehead and nose sidewall. They store the area and contrast of visible dark marks, fine texture, local redness, and, when detail is adequate, a rate of small dark dots. The report summarizes dark marks and texture. It compares scans with similar pose, scale, and light and uses at least five matching repeats across calibration sessions to set a noise threshold. Weekly trends use the median from at least two matching scan days per week. A version 4 appearance reading needs other version 4 scans for comparison. Older photos and history stay available.
 
@@ -45,6 +45,6 @@ The interface uses one dark spruce ground so the camera view sits in a dark fram
 
 ## Build and release
 
-Use JDK 17 and Android SDK 35. Run `./gradlew assembleDebug testDebugUnitTest lintDebug` for a development build. Run `./gradlew assembleRelease` to build the unsigned production APK. Sign it with the dedicated release key using [Android apksigner](https://developer.android.com/tools/apksigner), then upload it to GitHub as `Face-Sweep.apk`. Keep the release key and its credentials outside Git. Increase `versionCode` for updates.
+Use JDK 17 and Android SDK 35. Run `./gradlew assembleDebug testDebugUnitTest lintDebug` for a development build. Run `./gradlew assembleRelease` to build the unsigned production APK. Sign it with the dedicated release key using [Android apksigner](https://developer.android.com/tools/apksigner), then upload it to GitHub as `Face-Sweep.apk`. Keep the release key and its credentials outside Git. Increase `versionCode` for updates. On the original development Mac, `./gradlew assembleRelease -PfaceSweepPersonalUpdate=true` produces a personal update using the standard local Android development signature. This build is for the existing personal APK.
 
 GitHub hosts the source and releases. The installed app reads and stores scans on the phone. The bundled [MediaPipe model and Patrick Hand font notices](app/src/main/assets/licenses/THIRD_PARTY_NOTICES.txt) apply to those assets.

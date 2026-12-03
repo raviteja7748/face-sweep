@@ -31,6 +31,7 @@ import androidx.camera.core.UseCaseGroup
 import androidx.camera.core.ViewPort
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.camera.video.Quality
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
@@ -245,7 +246,7 @@ private fun FaceSweep(store: ScanStore) {
                     Screen.RECORD -> selected?.let { record ->
                         RecordDetail(record, records, products) { screen = recordBack }
                     }
-                    Screen.TOOLS -> ToolsScreen(store, routine, calibrationRecords(records).size, products,
+                    Screen.TOOLS -> ToolsScreen(store, routine, calibrationRecords(records, frontCamera = true).size, products,
                         notice, { notice = null; screen = Screen.HOME }, { startScan(true) }, { refresh++ })
                 }
             }
@@ -429,7 +430,7 @@ private fun CameraScreen(store: ScanStore, calibration: Boolean, back: () -> Uni
         clipNotice = null
         val active = AtomicBoolean(true)
         val vibrator = context.getSystemService(VibratorManager::class.java)?.defaultVibrator
-        val video = sweepVideo()
+        var video = sweepVideo()
         var clip: ScanVideo? = null
         var videoSupported = true
         var videoAttempted = false
@@ -524,7 +525,7 @@ private fun CameraScreen(store: ScanStore, calibration: Boolean, back: () -> Uni
                         view.display?.rotation ?: android.view.Surface.ROTATION_0)
                         .setScaleType(ViewPort.FILL_CENTER).build()
                     fun bind(withVideo: Boolean) = boundProvider.bindToLifecycle(
-                        lifecycle, CameraSelector.DEFAULT_BACK_CAMERA,
+                        lifecycle, CameraSelector.DEFAULT_FRONT_CAMERA,
                         UseCaseGroup.Builder().setViewPort(viewport).addUseCase(preview).addUseCase(analysis)
                             .apply { if (withVideo) addUseCase(video) }.build()
                     )
@@ -532,9 +533,15 @@ private fun CameraScreen(store: ScanStore, calibration: Boolean, back: () -> Uni
                         bind(true)
                     } catch (_: IllegalArgumentException) {
                         boundProvider.unbind(preview, analysis, video)
-                        videoSupported = false
-                        if (!calibration) clipNotice = "This camera mode can save frames only."
-                        bind(false)
+                        video = sweepVideo(Quality.SD)
+                        try {
+                            bind(true)
+                        } catch (_: IllegalArgumentException) {
+                            boundProvider.unbind(preview, analysis, video)
+                            videoSupported = false
+                            if (!calibration) clipNotice = "This camera mode can save frames only."
+                            bind(false)
+                        }
                     }
                     analyzer.lockControls = runCatching { exposureLock(camera) }.getOrNull()
                     val exposure = camera.cameraInfo.exposureState
@@ -544,7 +551,7 @@ private fun CameraScreen(store: ScanStore, calibration: Boolean, back: () -> Uni
                     }
                     started = true
                 } catch (_: Exception) {
-                    error = "The rear camera could not start. Check camera access and try again."
+                    error = "The front camera could not start. Check camera access and try again."
                 }
             }
         }, executor)
@@ -562,7 +569,7 @@ private fun CameraScreen(store: ScanStore, calibration: Boolean, back: () -> Uni
         if (started && !saving && voiceEnabled && clipNotice != "Starting sweep video") {
             error ?: if (status.issue == ScanIssue.OFF_CENTER) {
                 status.face?.aimInstruction() ?: ScanIssue.OFF_CENTER.instruction
-            } else status.issue?.instruction ?: status.angle?.instruction ?: "Aim at your left cheek and hold steady"
+            } else status.issue?.instruction ?: status.angle?.instruction ?: "Center your face and hold the phone steady"
         } else null
     )
     TopBar(if (calibration) "Calibration scan" else "Live scan", back) {
@@ -632,7 +639,7 @@ private fun ScannerLayout(
     val instruction = error ?: when {
         saving -> "Saving sweep"
         notice == "Starting sweep video" -> notice
-        starting -> "Starting rear camera"
+        starting -> "Starting front camera"
         status.complete -> "Sweep complete"
         status.issue != null -> status.issue.instruction
         status.angle != null -> status.angle.instruction
@@ -806,8 +813,9 @@ private fun RecordDetail(record: ScanRecord, records: List<ScanRecord>, products
             }
         }
         if (previous == null) {
-            Text(if (weekly) "A week-apart comparison appears once you have a scan at least seven days before this one."
-                 else "Take another scan to compare this angle.", style = FsType.Body)
+            val camera = if (record.frontCamera) "front-camera" else "rear-camera"
+            Text(if (weekly) "A weekly comparison needs an earlier $camera scan from the previous week."
+                 else "Take another $camera scan to compare this angle.", style = FsType.Body)
         } else {
             Row(Modifier.fillMaxWidth()) {
                 Text("Earlier: ${shortDate(previous.timestamp)}", style = FsType.Small, modifier = Modifier.weight(1f))
@@ -831,7 +839,7 @@ private fun RecordDetail(record: ScanRecord, records: List<ScanRecord>, products
         }
         if (previous != null) {
             if (angle == SweepAngle.CENTER) AppearanceReport(record, previous, windows,
-                records.filter { it.calibration && !it.excluded }, weekly)
+                records.filter { it.calibration && !it.excluded && it.frontCamera == record.frontCamera }, weekly)
             val changes = products.filter { it.date >= day(previous.timestamp) && it.date <= day(record.timestamp) }
             if (changes.isNotEmpty()) {
                 Panel {

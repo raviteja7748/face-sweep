@@ -9,7 +9,8 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.ConcurrentHashMap
 
-data class ScanRecord(val folder: File, val timestamp: Long, val calibration: Boolean = false) {
+data class ScanRecord(val folder: File, val timestamp: Long, val calibration: Boolean = false,
+    val frontCamera: Boolean = false) {
     private val document by lazy { runCatching { JSONObject(File(folder, "scan.json").readText()) }.getOrNull() }
     private fun losslessImage(angle: SweepAngle) = File(folder, "${angle.name.lowercase()}.png")
     fun image(angle: SweepAngle): File = losslessImage(angle).takeIf { it.isFile }
@@ -61,7 +62,7 @@ data class ScanRecord(val folder: File, val timestamp: Long, val calibration: Bo
                 }
             }
         }
-        SkinSample(samples, front.getDouble("yaw"), front.getDouble("faceWidthFraction"), version, timestamp)
+        SkinSample(samples, front.getDouble("yaw"), front.getDouble("faceWidthFraction"), version, timestamp, frontCamera)
             .takeIf { samples.isNotEmpty() }
     }.getOrNull()
 
@@ -131,7 +132,7 @@ class ScanStore internal constructor(internal val root: File) {
         return if (excluded) marker.isFile || marker.createNewFile() else !marker.exists() || marker.delete()
     }
 
-    fun save(frames: Map<SweepAngle, CapturedFrame>, calibration: Boolean): ScanRecord {
+    fun save(frames: Map<SweepAngle, CapturedFrame>, calibration: Boolean, frontCamera: Boolean): ScanRecord {
         check(frames.keys.containsAll(SweepAngle.entries))
         val id = UUID.randomUUID().toString()
         val temporary = File(root, ".pending-$id")
@@ -178,11 +179,12 @@ class ScanStore internal constructor(internal val root: File) {
             File(temporary, "scan.json").writeSynced(JSONObject()
                 .put("version", 4)
                 .put("calibration", calibration)
+                .put("frontCamera", frontCamera)
                 .put("timestampEpochMillis", timestamp)
                 .put("views", views)
                 .toString().encodeToByteArray())
             if (!temporary.renameTo(destination)) throw IOException("Could not save scan")
-            return ScanRecord(destination, timestamp, calibration)
+            return ScanRecord(destination, timestamp, calibration, frontCamera)
         } finally {
             temporary.deleteRecursively()
             activeStorageFolders.remove(temporary)
@@ -198,7 +200,8 @@ class ScanStore internal constructor(internal val root: File) {
 
     private fun readRecord(folder: File): ScanRecord? = runCatching {
         val document = JSONObject(File(folder, "scan.json").readText())
-        ScanRecord(folder, document.getLong("timestampEpochMillis"), document.optBoolean("calibration"))
+        ScanRecord(folder, document.getLong("timestampEpochMillis"), document.optBoolean("calibration"),
+            document.optBoolean("frontCamera"))
     }.getOrNull()
 }
 
@@ -217,8 +220,10 @@ fun videoExpired(timestamp: Long, now: Long) = timestamp <= now - TimeUnit.DAYS.
 
 private val calibrationWindow = TimeUnit.MINUTES.toMillis(20)
 
-fun calibrationRecords(records: List<ScanRecord>, now: Long = System.currentTimeMillis()): List<ScanRecord> {
-    val repeats = records.filter { it.calibration && !it.excluded && it.timestamp <= now }.sortedByDescending { it.timestamp }
+fun calibrationRecords(records: List<ScanRecord>, now: Long = System.currentTimeMillis(),
+    frontCamera: Boolean = false): List<ScanRecord> {
+    val repeats = records.filter { it.calibration && !it.excluded && it.timestamp <= now &&
+        it.frontCamera == frontCamera }.sortedByDescending { it.timestamp }
     val active = repeats.takeWhile { now - it.timestamp <= calibrationWindow }.take(3)
     if (active.isNotEmpty()) return active
     return repeats.zipWithNext().zip(repeats.drop(2)).firstOrNull { (pair, last) ->

@@ -5,9 +5,9 @@ import kotlin.math.atan2
 import kotlin.math.hypot
 
 enum class SweepAngle(val label: String, val instruction: String, val targetYaw: Float) {
-    LEFT("Left", "Move the phone toward your left cheek", -30f),
-    CENTER("Front", "Sweep across the center", 0f),
-    RIGHT("Right", "Keep sweeping toward your right cheek", 30f);
+    LEFT("Left", "Show your left cheek", -30f),
+    CENTER("Front", "Face the camera straight on", 0f),
+    RIGHT("Right", "Show your right cheek", 30f);
 
     fun matches(yaw: Float): Boolean = when (this) {
         LEFT -> yaw in -40f..-20f
@@ -45,6 +45,8 @@ data class FaceBox(val left: Float, val top: Float, val right: Float, val bottom
         else -> null
     }
 
+    fun mirroredForPreview() = FaceBox(mirrorPreviewX(right), top, mirrorPreviewX(left), bottom)
+
     fun aimInstruction(): String {
         val horizontalEdge = minOf(left, 1 - right)
         val verticalEdge = minOf(top, 1 - bottom)
@@ -64,6 +66,8 @@ data class FaceBox(val left: Float, val top: Float, val right: Float, val bottom
         val GUIDE = FaceBox(.28f, .28f, .72f, .72f)
     }
 }
+
+internal fun mirrorPreviewX(sensorX: Float) = 1f - sensorX
 
 data class ScanStatus(
     val angle: SweepAngle? = null,

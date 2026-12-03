@@ -66,6 +66,18 @@ class StorageCameraTest {
         assertEquals(listOf(previous, older), report.earlier)
     }
 
+    @Test fun selfieReportsAndCalibrationOnlyUseFrontCameraScans() {
+        val root = temporary.newFolder()
+        val front = ScanRecord(File(root, "front"), 12_000, frontCamera = true)
+        val oldFront = ScanRecord(File(root, "front-earlier"), 8_000, frontCamera = true)
+        val rear = ScanRecord(File(root, "rear"), 10_000)
+        val rearCalibration = ScanRecord(File(root, "rear-calibration"), 9_000, calibration = true)
+        val frontCalibration = ScanRecord(File(root, "front-calibration"), 7_000, calibration = true, frontCamera = true)
+        val history = listOf(front, oldFront, rear, rearCalibration, frontCalibration)
+        assertEquals(listOf(oldFront), reportWindow(front, history, false).earlier)
+        assertEquals(listOf(frontCalibration), calibrationRecords(history, 12_000, frontCamera = true))
+    }
+
     @Test fun rotationMapsTheViewportCropAndExposureTrimIsBounded() {
         for ((angle, origin) in mapOf(0 to (2 to 5), 90 to (2 to 8), 180 to (7 to 8), 270 to (7 to 5))) {
             val crop = UprightCoordinates(2, 5, 8, 9, angle)

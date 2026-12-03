@@ -23,6 +23,18 @@ class SweepTrackerTest {
             captureScore(quality.copy(sharpness = 1.6), FacePose(-23f, 3f, 2f), SweepAngle.LEFT))
     }
 
+    @Test fun selfiePreviewMirrorsTheOutlineAndAimingCueWithoutChangingCapturedSide() {
+        val sensorBox = FaceBox(.22f, .23f, 1.01f, .77f)
+        val preview = sensorBox.mirroredForPreview()
+        assertEquals(-.01f, preview.left, .001f)
+        assertEquals(.78f, preview.right, .001f)
+        assertEquals(sensorBox.width, preview.width, .001f)
+        assertEquals(sensorBox.top, preview.top, .001f)
+        assertEquals(.7f, mirrorPreviewX(.3f), .001f)
+        assertEquals("Aim the phone a little to your left", preview.aimInstruction())
+        assertTrue(SweepAngle.LEFT.matches(-30f))
+    }
+
     @Test fun onlyComparableCalibratedChangesAreReported() {
         fun sample(contrast: Double, texture: Double = .04, light: Double = 128.0, yaw: Double = 2.0) =
             SkinSample(mapOf("Left cheek" to SkinReading(contrast, texture, light)), yaw, .64)
@@ -36,6 +48,8 @@ class SweepTrackerTest {
             formatTrend(sample(.16, light = 175.0), sample(.10), repeats).single().contrast)
         assertEquals(AppearanceTrend.UNMATCHED,
             formatTrend(sample(.16, yaw = -8.0), sample(.10), repeats).single().contrast)
+        assertEquals(AppearanceTrend.UNMATCHED,
+            formatTrend(sample(.16).copy(frontCamera = true), sample(.10), repeats).single().contrast)
         val weekly = formatTrend(sample(.45), sample(.10), repeats,
             listOf(sample(.45), sample(.095), sample(.101)), List(3) { sample(.10) }, true)
         assertEquals(AppearanceTrend.STEADY, weekly.single().contrast)

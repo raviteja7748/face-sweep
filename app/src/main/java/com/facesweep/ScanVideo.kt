@@ -15,9 +15,9 @@ import androidx.core.content.ContextCompat
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-fun sweepVideo(): VideoCapture<Recorder> = VideoCapture.withOutput(Recorder.Builder()
-    .setQualitySelector(QualitySelector.from(Quality.HD,
-        FallbackStrategy.lowerQualityOrHigherThan(Quality.HD)))
+fun sweepVideo(quality: Quality = Quality.HD): VideoCapture<Recorder> = VideoCapture.withOutput(Recorder.Builder()
+    .setQualitySelector(QualitySelector.from(quality,
+        FallbackStrategy.lowerQualityOrHigherThan(quality)))
     .setTargetVideoEncodingBitRate(2_500_000)
     .build())
 

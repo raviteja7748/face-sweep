@@ -12,8 +12,8 @@ android {
         applicationId = "com.facesweep"
         minSdk = 31
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 5
+        versionName = "0.4.0"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -22,6 +22,10 @@ android {
 
     buildTypes {
         release {
+            // Use the standard development signature only for updates to the personal test APK.
+            if (providers.gradleProperty("faceSweepPersonalUpdate").orNull == "true") {
+                signingConfig = signingConfigs.getByName("debug")
+            }
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

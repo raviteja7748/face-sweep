@@ -13,7 +13,7 @@ data class SkinReading(val darkContrast: Double, val texture: Double, val lightL
     val visibleRedArea: Double? = null, val fineDarkDotRate: Double? = null)
 
 data class SkinSample(val regions: Map<String, SkinReading>, val yaw: Double, val faceWidth: Double,
-    val version: Int = 4, val timestamp: Long = 0L)
+    val version: Int = 4, val timestamp: Long = 0L, val frontCamera: Boolean = false)
 
 enum class AppearanceTrend(val label: String) {
     LOWER("Improving"), HIGHER("Worse"), STEADY("Steady"), MIXED("Mixed"),
@@ -30,7 +30,7 @@ internal fun reportWindow(record: ScanRecord, records: List<ScanRecord>, weekly:
     zone: ZoneId = ZoneId.systemDefault()): ReportWindow {
     fun day(timestamp: Long) = Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate()
     val end = day(record.timestamp)
-    val available = records.filter { it.timestamp <= record.timestamp && !it.calibration && !it.excluded }
+    val available = records.filter { it.timestamp <= record.timestamp && !it.calibration && !it.excluded && it.frontCamera == record.frontCamera }
     val earlier = available.filter { it.timestamp < record.timestamp }
     if (!weekly) {
         return ReportWindow(listOf(record), listOfNotNull(earlier.maxByOrNull { it.timestamp }))
@@ -85,7 +85,7 @@ private fun comparable(a: SkinSample, b: SkinSample, first: SkinReading, second:
     val widthB = second.faceWidth ?: b.faceWidth
     val yawA = first.yaw ?: a.yaw
     val yawB = second.yaw ?: b.yaw
-    if (a.version != b.version || first.angle != second.angle ||
+    if (a.version != b.version || a.frontCamera != b.frontCamera || first.angle != second.angle ||
         !yawA.isFinite() || !yawB.isFinite() || !widthA.isFinite() || !widthB.isFinite() ||
         abs(yawA - yawB) > 6 ||
         abs(first.pitch - second.pitch) > 6 || abs(first.roll - second.roll) > 6 ||

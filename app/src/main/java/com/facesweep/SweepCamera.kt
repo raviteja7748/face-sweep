@@ -172,7 +172,9 @@ class SweepCamera(
         onLive(if (faceCount == 1 && landmarks != null && pose != null && fitted != null) {
             val points = FloatArray(landmarks.size * 3)
             landmarks.forEachIndexed { i, point ->
-                points[i * 3] = point.x(); points[i * 3 + 1] = point.y(); points[i * 3 + 2] = point.z()
+                points[i * 3] = mirrorPreviewX(point.x())
+                points[i * 3 + 1] = point.y()
+                points[i * 3 + 2] = point.z()
             }
             LiveFace(points, pose.yaw, checkNotNull(distanceWidth))
         } else null)
@@ -201,7 +203,7 @@ class SweepCamera(
         }, capture = { angle ->
             frames[angle] = checkNotNull(candidate)
             candidate = null
-        }).copy(face = fitted)
+        }).copy(face = fitted?.mirroredForPreview())
         if (before.angle == null && status.angle != null) {
             pendingControls = lockControls?.let { runCatching(it).getOrNull() }
             controlsUntil = now + 1_200
@@ -240,7 +242,7 @@ class SweepCamera(
                 frame.bitmap.recycle()
                 captured
             }
-            if (!closed) onSaved(store.save(captures, calibration))
+            if (!closed) onSaved(store.save(captures, calibration, frontCamera = true))
         } catch (error: Exception) {
             Log.e("FaceSweep", "Could not save scan", error)
             if (!closed) fail("The scan could not be saved. Check your storage and try again.")
