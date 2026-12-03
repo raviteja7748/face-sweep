@@ -1,0 +1,33 @@
+.gradle/
+.idea/
+**/build/
+local.properties
+*.iml
+
+.kotlin/
+.DS_Store
+
+# Keep local review material and scan data out of Git.
+docs/backend-fixes-*.md
+docs/planning-thread-summary.md
+docs/review-*.md
+docs/screens/
+**/scans/
+**/no_backup/
+**/routine.json
+**/routine.last-good.json
+*.mp4
+*.mov
+*.heic
+*.jpg
+*.jpeg
+*.png
+*.csv
+*.zip
+
+# Release signing happens outside this repository.
+private/
+signing/
+*.apk
+*.aab
+*.idsig
